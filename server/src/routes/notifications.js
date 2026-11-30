@@ -1,0 +1,2 @@
+import {Router} from 'express';import Notification from '../models/Notification.js';import {protect} from '../middleware/auth.js';
+const router=Router();router.get('/',protect,async(req,res)=>res.json({notifications:await Notification.find({user:req.user._id}).sort({createdAt:-1}).limit(50)}));router.patch('/read-all',protect,async(req,res)=>{await Notification.updateMany({user:req.user._id,read:false},{read:true});res.json({message:'Notifications marked as read'});});export default router;

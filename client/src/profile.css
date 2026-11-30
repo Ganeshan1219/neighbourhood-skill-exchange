@@ -1,0 +1,143 @@
+.profile-avatar {
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 3px solid #e8f0ff;
+  border-radius: 50%;
+  background: #dceaff;
+  color: #2867d8;
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-image-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 9px;
+}
+
+.profile-image-actions .btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.profile-image-actions input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.profile-image-actions small {
+  flex-basis: 100%;
+  color: #929daf;
+  font-size: 9px;
+}
+
+.profile-skills {
+  margin: 20px 0 12px;
+  padding-top: 18px;
+  border-top: 1px solid #edf0f5;
+}
+
+.profile-skills-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.profile-skills-heading h3 {
+  margin: 0;
+  color: #293851;
+  font: 700 14px Manrope;
+}
+
+.profile-skills-heading p,
+.profile-empty-skills {
+  margin: 5px 0 0;
+  color: #929daf;
+  font-size: 10px;
+}
+
+.skill-edit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 12px;
+  border: 1px solid #e9edf4;
+  border-radius: 10px;
+  background: #fbfcff;
+}
+
+.skill-edit-row .field {
+  margin-bottom: 0;
+}
+
+.remove-skill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 39px;
+  margin-bottom: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #c65a62;
+  font-size: 10px;
+}
+
+.remove-skill:hover {
+  background: #fff0ef;
+}
+
+.profile-save {
+  min-width: 150px;
+}
+
+.profile-save:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+@media (max-width: 720px) {
+  .profile-intro {
+    align-items: flex-start;
+  }
+
+  .profile-avatar {
+    width: 62px;
+    height: 62px;
+    flex-basis: 62px;
+  }
+
+  .skill-edit-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .remove-skill {
+    justify-self: start;
+  }
+
+  .profile-skills-heading {
+    align-items: flex-start;
+  }
+}
