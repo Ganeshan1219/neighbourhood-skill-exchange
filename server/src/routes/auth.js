@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import User, { SKILL_CATEGORIES } from '../models/User.js';
+import mongoose from 'mongoose';
+import User, { LEGACY_SKILL_CATEGORIES } from '../models/User.js';
+import Skill from '../models/Skill.js';
+import SkillCategory from '../models/SkillCategory.js';
 import { protect } from '../middleware/auth.js';
 
 const router = Router();
@@ -66,21 +69,78 @@ function validateProfileImage(value) {
   return isPng || isJpeg || isWebp ? null : 'Profile image content does not match its file type';
 }
 
-function normalizeSkills(body, user) {
+async function normalizeSkills(body, user) {
   if (body.skills === undefined && body.skillDetails === undefined) return null;
 
   let details;
+  let submittedDetailNames;
   if (body.skillDetails !== undefined) {
     if (!Array.isArray(body.skillDetails) || body.skillDetails.length > 30) {
       return { error: 'Provide no more than 30 skills' };
     }
-    details = [];
+    const entries = [];
     for (const item of body.skillDetails) {
       if (!item || typeof item.name !== 'string') return { error: 'Each skill needs a name and category' };
       const name = item.name.trim();
       if (!name || name.length > 80) return { error: 'Skill names must be 1–80 characters' };
-      if (!SKILL_CATEGORIES.includes(item.category)) return { error: 'Select a valid category for each skill' };
-      details.push({ name, category: item.category });
+      if (item.skillId && !mongoose.isValidObjectId(item.skillId)) {
+        return { error: 'Select a valid catalogue skill' };
+      }
+      if (item.category !== undefined && (typeof item.category !== 'string' || item.category.trim().length > 60)) {
+        return { error: 'Skill category must be 60 characters or fewer' };
+      }
+      if (item.description !== undefined && (typeof item.description !== 'string' || item.description.trim().length > 500)) {
+        return { error: 'Skill description must be 500 characters or fewer' };
+      }
+      if (item.experience !== undefined && !experienceOptions.includes(item.experience)) {
+        return { error: 'Select a valid skill experience level' };
+      }
+      entries.push({ ...item, name });
+    }
+    submittedDetailNames = entries.map(item => item.name);
+
+    const skillIds = [...new Set(entries.filter(item => item.skillId).map(item => String(item.skillId)))];
+    const catalogSkills = skillIds.length
+      ? await Skill.find({ _id: { $in: skillIds } }).populate('category', 'name').lean()
+      : [];
+    const catalogById = new Map(catalogSkills.map(skill => [String(skill._id), skill]));
+    const categories = await SkillCategory.find({ active: true }).select('name').lean();
+    const allowedCategories = new Set([
+      ...categories.map(category => category.name),
+      ...LEGACY_SKILL_CATEGORIES,
+      'Other',
+      ...(user.skillDetails || []).map(skill => skill.category),
+    ]);
+
+    details = [];
+    for (const item of entries) {
+      const previous = (user.skillDetails || []).find(
+        skill => skill.name.toLocaleLowerCase() === item.name.toLocaleLowerCase(),
+      );
+      if (item.skillId) {
+        const catalogSkill = catalogById.get(String(item.skillId));
+        if (!catalogSkill || !catalogSkill.category) return { error: 'Selected catalogue skill was not found' };
+        details.push({
+          skillId: catalogSkill._id,
+          name: catalogSkill.name,
+          category: catalogSkill.category.name,
+          description: item.description?.trim() ?? previous?.description ?? '',
+          experience: item.experience ?? previous?.experience ?? user.experience ?? 'Beginner',
+          custom: false,
+        });
+        continue;
+      }
+
+      const category = item.category?.trim() || previous?.category || 'Other';
+      if (!allowedCategories.has(category)) return { error: 'Select a valid skill category' };
+      details.push({
+        skillId: null,
+        name: item.name,
+        category,
+        description: item.description?.trim() ?? previous?.description ?? '',
+        experience: item.experience ?? previous?.experience ?? user.experience ?? 'Beginner',
+        custom: true,
+      });
     }
   }
 
@@ -104,11 +164,24 @@ function normalizeSkills(body, user) {
   if (new Set(nameKeys).size !== nameKeys.length) return { error: 'Skill names must be unique' };
 
   if (!details) {
-    const categories = new Map((user.skillDetails || []).map(skill => [skill.name.toLocaleLowerCase(), skill.category]));
-    details = names.map(name => ({ name, category: categories.get(name.toLocaleLowerCase()) || 'Other' }));
-  } else if (details.length !== names.length
-    || details.some((skill, index) => skill.name.toLocaleLowerCase() !== nameKeys[index])) {
-    return { error: 'Skills and skill details must contain the same names in the same order' };
+    const previousSkills = new Map((user.skillDetails || []).map(skill => [skill.name.toLocaleLowerCase(), skill]));
+    details = names.map(name => {
+      const previous = previousSkills.get(name.toLocaleLowerCase());
+      return {
+        skillId: previous?.skillId || null,
+        name,
+        category: previous?.category || 'Other',
+        description: previous?.description || '',
+        experience: previous?.experience || user.experience || 'Beginner',
+        custom: previous?.custom ?? !previous?.skillId,
+      };
+    });
+  } else {
+    if (details.length !== names.length
+      || submittedDetailNames.some((name, index) => name.toLocaleLowerCase() !== nameKeys[index])) {
+      return { error: 'Skills and skill details must contain the same names in the same order' };
+    }
+    names = details.map(skill => skill.name);
   }
 
   return { skills: names, skillDetails: details };
@@ -217,7 +290,7 @@ router.put('/me', protect, async (req, res, next) => {
       req.user.profileImage = body.profileImage;
     }
 
-    const normalizedSkills = normalizeSkills(body, req.user);
+    const normalizedSkills = await normalizeSkills(body, req.user);
     if (normalizedSkills?.error) return res.status(400).json({ message: normalizedSkills.error });
     if (normalizedSkills) {
       req.user.skills = normalizedSkills.skills;

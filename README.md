@@ -14,6 +14,9 @@ A full-stack, neighbourhood-scoped community support application built to match 
 - Neighbourhood selection at signup; skill discovery is restricted to the signed-in user's neighbourhood
 - Profession, skill tags, experience, availability, contact preference
 - Search and category/availability filters
+- Expandable seeded skill catalogue with recommendations, keyword autocomplete, and catalogue administration
+- Real neighbour discovery by skill, availability, and neighbourhood, with an all-area search option
+- Profile-managed catalogue/custom skills with per-skill experience and descriptions
 - Help request creation with Emergency/Urgent/Normal urgency
 - Matching available neighbours receive in-app notifications
 - Accept/decline-by-availability (accept endpoint), In Progress, Completed, Cancelled lifecycle
@@ -53,6 +56,12 @@ npm run dev
 ## Admin setup
 Before allowing public registration, bootstrap the first admin once using environment variables `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` (minimum 12 characters), and `BOOTSTRAP_ADMIN_NEIGHBOURHOOD`, then run `npm run admin:create --prefix server`. The command only creates an admin when the database has no users and bcrypt-hashes the password. Remove the bootstrap credentials from the environment immediately after use. Public registration always creates a regular user; it cannot assign admin privileges. For an existing database, promote a trusted account through a controlled database migration process.
 
+Seed the predefined skill catalogue after configuring the intended MongoDB connection:
+```bash
+npm run skills:seed --prefix server
+```
+The seed inserts predefined categories and skills idempotently and does not remove custom catalogue entries or overwrite existing catalogue settings. Run it once per production database before deploying the Explore Skills experience.
+
 ## Environment variables
 | Variable | Description |
 |---|---|
@@ -78,12 +87,14 @@ This is a working project starter, not a certified emergency-response system. Be
 
 ## API overview
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `PUT /api/auth/me`
-- `GET /api/users/skills?q=&category=&availability=`, `GET /api/users/:id`
+- `GET /api/skills?q=&category=&limit=` (authenticated catalogue, recommendations, popular skills)
+- `GET /api/users/skills?q=&skill=&category=&availability=&area=&neighbourhood=` (authenticated real-neighbour discovery)
+- `GET /api/users/:id?area=&neighbourhood=` (authenticated neighbour profile)
 - `POST /api/requests`, `GET /api/requests`, `GET /api/requests/mine`
 - `PATCH /api/requests/:id/accept`, `PATCH /api/requests/:id/decline`, `PATCH /api/requests/:id/status`
 - `POST /api/requests/:id/feedback`, `POST /api/requests/:id/report`
 - `GET /api/notifications`, `PATCH /api/notifications/read-all`
-- Admin: `GET /api/admin/overview`, `GET /api/admin/users`, `PATCH /api/admin/users/:id/verify`, `PATCH /api/admin/users/:id/disable`, `GET /api/admin/reports`
+- Admin: existing overview/member/report endpoints plus `GET /api/admin/skills`, `POST/PATCH /api/admin/skills`, and `POST/PATCH /api/admin/skills/categories`
 
 ## Requirement mapping
 | Supplied requirement | Implementation |

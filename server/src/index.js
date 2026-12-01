@@ -12,6 +12,7 @@ import users from './routes/users.js';
 import requests from './routes/requests.js';
 import notifications from './routes/notifications.js';
 import admin from './routes/admin.js';
+import skills from './routes/skills.js';
 
 console.log(`Node.js runtime: ${process.version}`);
 
@@ -88,6 +89,7 @@ app.use('/api', (req, res, next) => {
 
 // Routes
 app.use('/api/auth', auth);
+app.use('/api/skills', skills);
 app.use('/api/users', users);
 app.use('/api/requests', requests);
 app.use('/api/notifications', notifications);
