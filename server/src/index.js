@@ -37,10 +37,10 @@ if (inheritedMongoUri && configuredMongoHost && activeMongoHost !== configuredMo
 }
 
 const app = express();
-const configuredOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map(origin => origin.trim())
-  .filter(Boolean);
+const configuredOrigins = [
+  'https://neighbourhood-skill-exchange-77liixzy4-ganeshanbsite.vercel.app',
+  ...(process.env.CLIENT_URL || '').split(',').map(origin => origin.trim()).filter(Boolean),
+];
 if (process.env.NODE_ENV !== 'production') {
   configuredOrigins.push('http://localhost:5174', 'http://127.0.0.1:5173', 'http://127.0.0.1:5174');
 }
@@ -50,11 +50,14 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
 }
 
 // Security & utilities
-app.use(helmet());
 app.use(cors({
   origin: configuredOrigins,
-  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 204,
+  preflightContinue: false,
 }));
+app.use(helmet());
 app.use(express.json({ limit: '1mb' }));
 app.use(morgan('dev'));
 
