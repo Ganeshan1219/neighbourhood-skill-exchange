@@ -38,6 +38,7 @@ if (inheritedMongoUri && configuredMongoHost && activeMongoHost !== configuredMo
 }
 
 const app = express();
+app.set('trust proxy', 1);
 const configuredOrigins = [
   'https://neighbourhood-skill-exchange-77liixzy4-ganeshanbsite.vercel.app',
   ...(process.env.CLIENT_URL || '').split(',').map(origin => origin.trim()).filter(Boolean),
