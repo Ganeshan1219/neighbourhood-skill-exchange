@@ -19,7 +19,7 @@ function safeErrorMessage(error, uri) {
   return message;
 }
 
-function safeErrorSummary(error, uri) {
+export function safeErrorSummary(error, uri) {
   const details = [error?.name, error?.code].filter(Boolean).join(' ');
   const message = safeErrorMessage(error, uri);
   return details ? `${details}: ${message}` : message;

@@ -8,6 +8,9 @@ export default function SkillCatalogueAdmin({ api, notify }) {
   const [catalogue, setCatalogue] = useState({ categories: [], skills: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [seedStatus, setSeedStatus] = useState(null);
+  const [seedResult, setSeedResult] = useState(null);
+  const [seeding, setSeeding] = useState(false);
   const [categoryDraft, setCategoryDraft] = useState(emptyCategory);
   const [skillDraft, setSkillDraft] = useState(emptySkill);
   const [editingCategory, setEditingCategory] = useState('');
@@ -15,8 +18,11 @@ export default function SkillCatalogueAdmin({ api, notify }) {
 
   async function load() {
     setError('');
+    setSeedStatus(null);
     try {
-      setCatalogue(await api('/admin/skills'));
+      const result = await api('/admin/skills');
+      setCatalogue(result);
+      setSeedStatus(result.seedStatus);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -27,6 +33,35 @@ export default function SkillCatalogueAdmin({ api, notify }) {
   useEffect(() => {
     load();
   }, []);
+
+  async function seedPredefinedCatalogue() {
+    if (!seedStatus?.canSeed) return;
+    const confirmed = window.confirm(
+      `Add missing predefined skills to database "${seedStatus.databaseName}"? ` +
+      `This adds ${seedStatus.predefinedCategories} categories and ${seedStatus.predefinedSkills} skills if missing. ` +
+      'Existing users and custom skills will not be changed.',
+    );
+    if (!confirmed) return;
+
+    setSeeding(true);
+    setSeedResult(null);
+    try {
+      const result = await api('/admin/skills/seed', {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      setSeedResult(result);
+      notify(
+        `Catalogue seed complete: ${result.skills.inserted} skills inserted, ` +
+        `${result.skills.alreadyExisting} already existed.`,
+      );
+      await load();
+    } catch (requestError) {
+      notify(requestError.message);
+    } finally {
+      setSeeding(false);
+    }
+  }
 
   async function submitCategory(event) {
     event.preventDefault();
@@ -110,6 +145,27 @@ export default function SkillCatalogueAdmin({ api, notify }) {
         <div><h3>Skill catalogue</h3><p>Manage categories, descriptions, recommendations and active skills.</p></div>
         <span className="subtle-count">{catalogue.skills.length} skills</span>
       </div>
+      <div className="catalogue-seed-panel">
+        <div>
+          <strong>Predefined catalogue seeding</strong>
+          <small>Connected database: {seedStatus?.databaseName || 'unavailable'}</small>
+          <small>Expected database: {seedStatus?.expectedDatabaseName || 'not configured'}</small>
+          {!seedStatus?.canSeed && <small className="catalogue-seed-warning">Seeding is disabled until the connected and expected database names match.</small>}
+        </div>
+        <button
+          type="button"
+          className="btn primary small"
+          disabled={!seedStatus?.canSeed || seeding || loading}
+          onClick={seedPredefinedCatalogue}
+        >
+          {seeding ? 'Seeding…' : 'Seed predefined catalogue'}
+        </button>
+      </div>
+      {seedResult && (
+        <div className="catalogue-seed-result" role="status">
+          Database {seedResult.databaseName}: {seedResult.categories.inserted} categories inserted, {seedResult.categories.alreadyExisting} already existed; {seedResult.skills.inserted} skills inserted, {seedResult.skills.alreadyExisting} already existed.
+        </div>
+      )}
       {error && <div className="error-box">{error}</div>}
       {loading ? <div className="catalogue-inline-empty">Loading catalogue…</div> : (
         <>

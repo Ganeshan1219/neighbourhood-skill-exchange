@@ -4,12 +4,14 @@ import User from '../models/User.js';
 import HelpRequest from '../models/HelpRequest.js';
 import Skill from '../models/Skill.js';
 import SkillCategory from '../models/SkillCategory.js';
-import { slugifySkill } from '../data/skillCatalogue.js';
+import { skillCategorySeeds, skillSeeds, slugifySkill } from '../data/skillCatalogue.js';
 import { protect, adminOnly } from '../middleware/auth.js';
+import { seedSkillCatalogue } from '../services/skillSeeder.js';
 
 const router = Router();
 const duplicateKey = error => error?.code === 11000;
 const cleanString = value => typeof value === 'string' ? value.trim() : null;
+let skillSeedInProgress = false;
 
 router.use(protect, adminOnly);
 
@@ -95,9 +97,43 @@ router.get('/skills', async (req, res, next) => {
       SkillCategory.find().sort({ order: 1, name: 1 }).lean(),
       Skill.find().populate('category', 'name slug active').sort({ name: 1 }).lean(),
     ]);
-    return res.json({ categories, skills });
+    const databaseName = mongoose.connection.db?.databaseName || null;
+    const expectedDatabaseName = process.env.SKILL_SEED_EXPECTED_DB?.trim() || null;
+    return res.json({
+      categories,
+      skills,
+      seedStatus: {
+        databaseName,
+        expectedDatabaseName,
+        canSeed: Boolean(databaseName && expectedDatabaseName === databaseName),
+        predefinedCategories: skillCategorySeeds.length,
+        predefinedSkills: skillSeeds.length,
+      },
+    });
   } catch (error) {
     return next(error);
+  }
+});
+
+router.post('/skills/seed', async (req, res) => {
+  if (skillSeedInProgress) {
+    return res.status(409).json({ message: 'A catalogue seed operation is already in progress' });
+  }
+
+  skillSeedInProgress = true;
+  try {
+    const result = await seedSkillCatalogue();
+    return res.json(result);
+  } catch (error) {
+    const status = Number.isInteger(error.status) ? error.status : 500;
+    if (status >= 500) {
+      console.error(`Skill catalogue seed failed (${error.name || 'Error'}${error.code ? `, code ${error.code}` : ''})`);
+    }
+    return res.status(status).json({
+      message: status >= 500 ? 'Skill catalogue seeding failed; check server logs' : error.message,
+    });
+  } finally {
+    skillSeedInProgress = false;
   }
 });
 

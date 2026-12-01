@@ -56,17 +56,19 @@ npm run dev
 ## Admin setup
 Before allowing public registration, bootstrap the first admin once using environment variables `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` (minimum 12 characters), and `BOOTSTRAP_ADMIN_NEIGHBOURHOOD`, then run `npm run admin:create --prefix server`. The command only creates an admin when the database has no users and bcrypt-hashes the password. Remove the bootstrap credentials from the environment immediately after use. Public registration always creates a regular user; it cannot assign admin privileges. For an existing database, promote a trusted account through a controlled database migration process.
 
-Seed the predefined skill catalogue after configuring the intended MongoDB connection:
+Set `SKILL_SEED_EXPECTED_DB` on the backend to the exact database name that the backend should use for catalogue seeding. The admin catalogue panel displays the active and expected database names and disables seeding if they differ. An administrator can then click **Seed predefined catalogue** and confirm the operation. The endpoint uses the backend's existing MongoDB connection; it never receives or returns credentials, and it does not run automatically on startup. It reports inserted and already-existing counts and does not change users or delete custom catalogue data.
+
+The standalone command is also available for controlled environments and uses the same database-name guard:
 ```bash
 npm run skills:seed --prefix server
 ```
-The seed inserts predefined categories and skills idempotently and does not remove custom catalogue entries or overwrite existing catalogue settings. Run it once per production database before deploying the Explore Skills experience.
 
 ## Environment variables
 | Variable | Description |
 |---|---|
 | `PORT` | API port (default 5000) |
 | `MONGO_URI` | MongoDB connection string |
+| `SKILL_SEED_EXPECTED_DB` | Exact active MongoDB database name allowed for the manual catalogue seed action |
 | `JWT_SECRET` | Long random signing secret |
 | `CLIENT_URL` | Allowed frontend origin; comma-separated origins supported |
 | `BOOTSTRAP_ADMIN_NAME` | One-time initial admin name; used only by the admin bootstrap command |
@@ -79,6 +81,7 @@ Frontend optional variables: set `VITE_DEV_API_TARGET=http://localhost:5001` whe
 ## Deployment outline
 - Deploy `client` as a Vercel project; set `VITE_API_URL` to the Render service origin or its `/api` base.
 - Deploy `server` to Render/Railway/Fly.io; set all server environment variables and use the exact deployed frontend origin in `CLIENT_URL`.
+- Ensure Render's `MONGO_URI` selects the intended existing database and set `SKILL_SEED_EXPECTED_DB` to the exact same database name. Verify both before using the admin seed button.
 - Use MongoDB Atlas with network access restricted to the API host where possible.
 - Use HTTPS in production. Set a strong unique `JWT_SECRET`; never commit `.env` files.
 
@@ -94,7 +97,7 @@ This is a working project starter, not a certified emergency-response system. Be
 - `PATCH /api/requests/:id/accept`, `PATCH /api/requests/:id/decline`, `PATCH /api/requests/:id/status`
 - `POST /api/requests/:id/feedback`, `POST /api/requests/:id/report`
 - `GET /api/notifications`, `PATCH /api/notifications/read-all`
-- Admin: existing overview/member/report endpoints plus `GET /api/admin/skills`, `POST/PATCH /api/admin/skills`, and `POST/PATCH /api/admin/skills/categories`
+- Admin: existing overview/member/report endpoints plus `GET /api/admin/skills`, `POST /api/admin/skills/seed`, `POST/PATCH /api/admin/skills`, and `POST/PATCH /api/admin/skills/categories`
 
 ## Requirement mapping
 | Supplied requirement | Implementation |
