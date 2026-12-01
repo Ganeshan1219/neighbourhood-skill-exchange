@@ -24,7 +24,7 @@ A full-stack, neighbourhood-scoped community support application built to match 
 - Responsive desktop/mobile web interface
 
 ## Requirements
-- Node.js 20+
+- Node.js 22.x (backend runtime)
 - MongoDB local instance or MongoDB Atlas database
 
 ## Run locally
@@ -58,7 +58,6 @@ Before allowing public registration, bootstrap the first admin once using enviro
 |---|---|
 | `PORT` | API port (default 5000) |
 | `MONGO_URI` | MongoDB connection string |
-| `MONGODB_DNS_SERVERS` | Optional comma-separated DNS server IPs for Node SRV resolution when the default resolver is unreachable |
 | `JWT_SECRET` | Long random signing secret |
 | `CLIENT_URL` | Allowed frontend origin; comma-separated origins supported |
 | `BOOTSTRAP_ADMIN_NAME` | One-time initial admin name; used only by the admin bootstrap command |

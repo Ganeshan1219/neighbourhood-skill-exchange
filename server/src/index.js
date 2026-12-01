@@ -1,6 +1,4 @@
 import dotenv from 'dotenv';
-import dns from 'node:dns';
-import { isIP } from 'node:net';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -14,6 +12,8 @@ import users from './routes/users.js';
 import requests from './routes/requests.js';
 import notifications from './routes/notifications.js';
 import admin from './routes/admin.js';
+
+console.log(`Node.js runtime: ${process.version}`);
 
 const serverEnvPath = resolve(dirname(fileURLToPath(import.meta.url)), '../.env');
 const inheritedMongoUri = process.env.MONGO_URI;
@@ -34,18 +34,6 @@ if (activeMongoHost) {
 }
 if (inheritedMongoUri && configuredMongoHost && activeMongoHost !== configuredMongoHost) {
   console.warn(`Process environment MONGO_URI overrides server/.env (file host: ${configuredMongoHost}; active host: ${activeMongoHost})`);
-}
-
-const dnsServers = (process.env.MONGODB_DNS_SERVERS || '')
-  .split(',')
-  .map(server => server.trim())
-  .filter(Boolean);
-if (dnsServers.length) {
-  if (dnsServers.some(server => !isIP(server))) {
-    throw new Error('MONGODB_DNS_SERVERS must contain comma-separated IP addresses');
-  }
-  dns.setServers(dnsServers);
-  console.log(`MongoDB DNS override enabled (${dnsServers.length} server${dnsServers.length === 1 ? '' : 's'})`);
 }
 
 const app = express();

@@ -19,6 +19,12 @@ function safeErrorMessage(error, uri) {
   return message;
 }
 
+function safeErrorSummary(error, uri) {
+  const details = [error?.name, error?.code].filter(Boolean).join(' ');
+  const message = safeErrorMessage(error, uri);
+  return details ? `${details}: ${message}` : message;
+}
+
 export default async function connectDB() {
   mongoose.connection.on('connected', () => {
     dbStatus.connected = true;
@@ -44,6 +50,9 @@ export default async function connectDB() {
 
   try {
     await mongoose.connect(uri, {
+      ...(isAtlas && { tls: true }),
+      tlsAllowInvalidCertificates: false,
+      tlsAllowInvalidHostnames: false,
       serverSelectionTimeoutMS: 5000,
       socketTimeoutMS: 45000,
     });
@@ -52,21 +61,22 @@ export default async function connectDB() {
     const dbName = mongoose.connection.db?.databaseName || 'unknown';
     console.log(`✅ MongoDB connected (${isAtlas ? 'Atlas' : 'local'}) – db: ${dbName}`);
   } catch (err) {
-    const message = safeErrorMessage(err, uri);
+    const message = safeErrorSummary(err, uri);
     dbStatus.error = message;
     console.error('');
     console.error('❌ MongoDB connection failed:', message);
     if (err.reason?.servers instanceof Map) {
       for (const [address, server] of err.reason.servers) {
         if (server.error) {
-          console.error(`   MongoDB node ${address}: ${safeErrorMessage(server.error, uri)}`);
+          console.error(`   MongoDB node ${address}: ${safeErrorSummary(server.error, uri)}`);
         }
       }
     }
     if (isAtlas) {
-      console.error('   Check your Atlas cluster URI, username, password and IP whitelist.');
+      console.error('   Atlas TLS certificate and hostname verification are enabled.');
+      console.error('   Check the Atlas cluster URI, database credentials and network access list.');
     } else {
-      console.error('   Make sure MongoDB is running locally (mongod) on the URI:', uri);
+      console.error('   Check that the MongoDB host is reachable and the connection URI is correct.');
     }
     console.error('');
     console.error('⚠️  Server will start anyway — health endpoint and static routes work.');

@@ -2,6 +2,7 @@
   "name": "neighbourhood-skill-exchange",
   "version": "1.0.0",
   "private": true,
+  "engines": {"node": "22.x"},
   "scripts": {"dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"", "install:all": "npm install && npm install --prefix server && npm install --prefix client"},
   "devDependencies": {"concurrently": "^9.1.2"}
 }
