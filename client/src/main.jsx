@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';import{createRoot}from'react-dom/client';import{Home,Users,Search,ClipboardList,Bell,UserCircle,ShieldCheck,Plus,MapPin,Clock,Star,LogOut,Menu,X,CheckCircle,AlertTriangle,HeartHandshake,Activity,Filter,Send,Settings,Trash2}from'lucide-react';import'./styles.css';import'./profile.css';
-const API=(import.meta.env.VITE_API_URL||'/api').replace(/\/$/,'');
+const configuredApiBase=(import.meta.env.VITE_API_URL||'').trim().replace(/\/+$/,'');
+const API=configuredApiBase?(/\/api$/i.test(configuredApiBase)?configuredApiBase:`${configuredApiBase}/api`):'/api';
 const SKILL_CATEGORIES=['Doctor','Lawyer','Teacher','Electrician','Plumber','Mechanic','Technician','Computer Expert','Other'];
 function storedUser(){try{return JSON.parse(localStorage.getItem('nse_user')||'null');}catch{return null;}}
 function App(){const[token,setToken]=useState(localStorage.getItem('nse_token')||'');const[user,setUser]=useState(storedUser);const[authLoading,setAuthLoading]=useState(Boolean(localStorage.getItem('nse_token')));const[page,setPage]=useState('dashboard');const[menu,setMenu]=useState(false);const[toast,setToast]=useState('');const[loading,setLoading]=useState(false);

@@ -65,11 +65,11 @@ Before allowing public registration, bootstrap the first admin once using enviro
 | `BOOTSTRAP_ADMIN_PASSWORD` | One-time bootstrap password (at least 12 characters) |
 | `BOOTSTRAP_ADMIN_NEIGHBOURHOOD` | Initial admin's neighbourhood |
 
-Frontend optional variables: set `VITE_DEV_API_TARGET=http://localhost:5001` when the development API uses a non-default port. For deployment, create `client/.env` with `VITE_API_URL=https://your-api-domain/api`.
+Frontend optional variables: set `VITE_DEV_API_TARGET=http://localhost:5001` when the development API uses a non-default port. For deployment, set Vercel's `VITE_API_URL` to the Render service origin (for example, `https://your-api.onrender.com`) or its `/api` base; the frontend normalizes either form to `/api`. Set Render's `CLIENT_URL` to the exact deployed Vercel origin (for example, `https://your-app.vercel.app`).
 
 ## Deployment outline
-- Deploy `client` as a Vercel project; set `VITE_API_URL` to the deployed API base URL.
-- Deploy `server` to Render/Railway/Fly.io; set all server environment variables and use the deployed frontend origin in `CLIENT_URL`.
+- Deploy `client` as a Vercel project; set `VITE_API_URL` to the Render service origin or its `/api` base.
+- Deploy `server` to Render/Railway/Fly.io; set all server environment variables and use the exact deployed frontend origin in `CLIENT_URL`.
 - Use MongoDB Atlas with network access restricted to the API host where possible.
 - Use HTTPS in production. Set a strong unique `JWT_SECRET`; never commit `.env` files.
 
